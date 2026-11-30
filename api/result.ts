@@ -203,20 +203,22 @@ export function merge(crm: Crm[], erp: Erp[]) {
     group.sources.add(entry.source);
   });
 
-  const clients = [...groups.values()].map((group) => ({
-    name: group.latest.name,
-    phones: [...group.contacts].filter((key) => key.startsWith('p:')).map((key) => key.slice(2)).sort(),
-    emails: [...group.contacts].filter((key) => key.startsWith('e:')).map((key) => key.slice(2)).sort(),
-    amount: jsonAmount(group.amount),
-    sources: [...group.sources].sort(),
-  }));
+  const clients = [...groups.values()]
+    .filter(({ amount }) => amount.units >= 200n * 10n ** BigInt(amount.scale))
+    .map((group) => ({
+      name: group.latest.name,
+      phones: [...group.contacts].filter((key) => key.startsWith('p:')).map((key) => key.slice(2)).sort(),
+      emails: [...group.contacts].filter((key) => key.startsWith('e:')).map((key) => key.slice(2)).sort(),
+      amount: jsonAmount(group.amount),
+      sources: [...group.sources].sort(),
+    }));
   return {
     clients,
     stats: {
       crm_fetched: crm.length,
       erp_fetched: erp.length,
       records_dropped: crm.length + erp.length - retained,
-      duplicates_merged: retained - clients.length,
+      duplicates_merged: retained - groups.size,
       unique_clients: clients.length,
     },
   };
